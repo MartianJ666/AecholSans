@@ -1,4 +1,4 @@
-# Aechol Sans · 洄声黑体
+# Aechol Sans 
 
 **Aechol Sans（洄声黑体）** 与 **Aechol Display（洄声展示体）** 是由 [焜星 Quastars](https://quastars.com) 打造的开源中英文字体家族，基于 Python 矢量引擎与 Skia PathOps 布尔合并构建，以 **SIL Open Font License 1.1** 协议开源，**个人与商业均可免费使用**。
 
@@ -9,8 +9,8 @@ A modern, tech-precision yet book-calm bilingual (CJK + Latin) open-source typef
 ## 设计特征 / Highlights
 
 - **双子家族协同（Dual-Voice System）**：
-  - **`Aechol Sans`（洄声黑体 · Regular 400 / Medium 500）**：面向日用软件、UI 界面与长文阅读。开阔中宫、`1.04:1` 现代屏显比例、交叉处高斯光学减墨，14px–16px 小字号清晰通透。
-  - **`Aechol Display`（洄声展示体 · Regular 400 / Medium 500）**：面向品牌大标、封面与宣言。在现代科技骨架上保留 `0.72` 横竖节奏与克制的微张力端头，兼顾沉稳书卷气与现代锋芒。
+  - **`Aechol Sans`（洄声黑体  Regular 400 / Medium 500）**：面向日用软件、UI 界面与长文阅读。开阔中宫、`1.04:1` 现代屏显比例、交叉处高斯光学减墨，14px–16px 小字号清晰通透。
+  - **`Aechol Display`（洄声展示体  Regular 400 / Medium 500）**：面向品牌大标、封面与宣言。在现代科技骨架上保留 `0.72` 横竖节奏与克制的微张力端头，兼顾沉稳书卷气与现代锋芒。
 - **全原创几何人文西文**：内置 `1.20:1` 柔和笔画对比的拉丁字母、数字与 43 个标点符号，仅在 `i / j / l` 保留克制微凹细节，并附带完整 OpenType `GPOS` 字距微调表。
 - **全覆盖简体汉字**：完整收录《通用规范汉字表（2013）》全部 **8,105 个简体汉字**（含一级 3,500 字、二级 3,000 字、三级 1,605 字及扩展区字形），零缺字。
 - **全平台清晰渲染**：全部 **8,225 个字形** 均经过 Google Skia PathOps 2D 布尔合并，彻底消除重叠路径，在 Windows（GDI / DirectWrite）、macOS、Linux 与主流浏览器中均无白缝镂空。
