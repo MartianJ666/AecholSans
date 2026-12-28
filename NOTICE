@@ -1,0 +1,13 @@
+Aechol Sans & Aechol Display (洄声黑体 / 洄声展示体)
+Copyright (c) 2026 Quastars Studio (https://quastars.com)
+
+Licensed under the SIL Open Font License, Version 1.1 (see OFL.txt).
+
+Third-Party Acknowledgments:
+- Structural CJK stroke skeletons are derived from GlyphWiki (https://glyphwiki.org),
+  used under the GlyphWiki License (https://glyphwiki.org/wiki/GlyphWiki:License).
+  All glyph vector outlines, stroke modulation, optical ink-traps, terminal geometry,
+  and Latin/numeral/symbol designs are originally generated and authored by Quastars Studio.
+- Reference character list for the 8,105 General Standard Chinese Characters (2013)
+  (《通用规范汉字表》) sourced from open-source community data.
+- Built with fontTools (MIT) and Skia PathOps (BSD-3-Clause).
