@@ -31,7 +31,7 @@ A modern, tech-precision yet book-calm bilingual (CJK + Latin) open-source typef
 ## 快速使用 / Quick Start
 
 ### 桌面端安装（Windows / macOS / Linux）
-前往 [Releases](https://github.com/MartianJ666/AecholSans/releases) 下载 `AecholSans-v1.0.0.zip`，解压后双击 `fonts/otf/` 下的 4 个 `.otf` 文件即可安装。
+前往 [Releases](https://github.com/MartianJ666/AecholSans/releases) 下载最新版 `AecholSans-v1.1.0.zip`，解压后双击 `fonts/otf/` 下的 4 个 `.otf` 文件即可安装。
 
 ### 网页端使用（CSS `@font-face`）
 ```css

@@ -351,62 +351,88 @@ class QuastarsProductionRenderer:
             items.append({"t": t, "a2": a2, "a3": a3, "a3_opt": s.a3_opt, "a3_opt_2": s.a3_opt_2,
                           "p1": p1, "p2": p2, "p3": p3, "p4": p4})
 
-        weld_r = 0.40 * self.sv
-        for i in range(len(items)):
-            if items[i]["t"] != 1: continue
-            for j in range(i + 1, len(items)):
-                if items[j]["t"] != 1: continue
-                for ki in ("p1", "p2"):
-                    for kj in ("p1", "p2"):
-                        pi, pj = items[i][ki], items[j][kj]
-                        if math.hypot(pi[0] - pj[0], pi[1] - pj[1]) < weld_r:
-                            hi = abs(items[i]["p1"][1] - items[i]["p2"][1]) < 1.5
-                            vi = abs(items[i]["p1"][0] - items[i]["p2"][0]) < 1.5
-                            hj = abs(items[j]["p1"][1] - items[j]["p2"][1]) < 1.5
-                            vj = abs(items[j]["p1"][0] - items[j]["p2"][0]) < 1.5
-                            if hi and vj:
-                                corner = (items[j]["p1"][0], items[i]["p1"][1])
-                                items[i][ki], items[j][kj] = corner, corner
-                            elif vi and hj:
-                                corner = (items[i]["p1"][0], items[j]["p1"][1])
-                                items[i][ki], items[j][kj] = corner, corner
-
-        # Pass 2B: Clean 横钩 / 横撇 corner clipping (prevents angled down-left stroke from poking ABOVE horizontal!)
+        # Pass 2A: Weld orthogonal straight-to-straight AND straight-horizontal-to-curved-down corners
+        # Fixes top-right corners on 口/日 AND 横折钩/横折弯钩 (写/留/方/海/飞/气/务/好/级)!
+        weld_r = 0.46 * self.sv
         for i in range(len(items)):
             if items[i]["t"] != 1:
                 continue
-            hi = abs(items[i]["p1"][1] - items[i]["p2"][1]) < 1.5
+            hi = abs(items[i]["p1"][1] - items[i]["p2"][1]) < 1.8
+            vi = abs(items[i]["p1"][0] - items[i]["p2"][0]) < 1.8
+            for j in range(len(items)):
+                if i == j:
+                    continue
+                if items[j]["t"] == 1 and j > i:
+                    hj = abs(items[j]["p1"][1] - items[j]["p2"][1]) < 1.8
+                    vj = abs(items[j]["p1"][0] - items[j]["p2"][0]) < 1.8
+                    for ki in ("p1", "p2"):
+                        for kj in ("p1", "p2"):
+                            pi, pj = items[i][ki], items[j][kj]
+                            if math.hypot(pi[0] - pj[0], pi[1] - pj[1]) < weld_r:
+                                if hi and vj:
+                                    corner = (items[j]["p1"][0], items[i]["p1"][1])
+                                    items[i][ki], items[j][kj] = corner, corner
+                                    items[i]["corner_ext_" + ki] = self.sv * 0.50
+                                    items[j]["corner_ext_" + kj] = self.sh * 0.50
+                                    items[i]["no_bevel"] = True
+                                elif vi and hj:
+                                    corner = (items[i]["p1"][0], items[j]["p1"][1])
+                                    items[i][ki], items[j][kj] = corner, corner
+                                    items[j]["corner_ext_" + kj] = self.sv * 0.50
+                                    items[i]["corner_ext_" + ki] = self.sh * 0.50
+                                    items[j]["no_bevel"] = True
+                elif hi and items[j]["t"] in (2, 3, 4, 6, 7):
+                    h_end_key = "p2" if items[i]["p2"][0] >= items[i]["p1"][0] else "p1"
+                    h_end = items[i][h_end_key]
+                    p1j = items[j]["p1"]
+                    if math.hypot(h_end[0] - p1j[0], h_end[1] - p1j[1]) < weld_r:
+                        items[j]["p1"] = (h_end[0], h_end[1])
+                        items[j]["clip_top_y"] = min(items[j].get("clip_top_y", 1e9), h_end[1] + self.sh * 0.50)
+                        items[j]["no_ext_start"] = True
+                        items[i][h_end_key] = (h_end[0], h_end[1])
+                        # Exact SV*0.50 extension so horizontal reaches flush to curved vertical stem's outer right edge!
+                        items[i]["corner_ext_" + h_end_key] = self.sv * 0.50
+                        items[i]["no_bevel"] = True
+
+        # Pass 2B & 2C: Universal Horizontal Top-Edge Clipping
+        # Prevents ANY diagonal stroke (横钩 / 横撇 / 木本撇捺 / 交点斜笔) springing from a horizontal bar
+        # from poking above the horizontal's top edge (fixes 体 / 本 / 木 / 林 / 案 / 探 / 档 / 管 across all 8,105 chars!)
+        for i in range(len(items)):
+            if items[i]["t"] != 1:
+                continue
+            hi = abs(items[i]["p1"][1] - items[i]["p2"][1]) < 1.8
             if not hi:
                 continue
-            # Ensure h_right is the rightmost endpoint of the horizontal
-            h_right = items[i]["p2"] if items[i]["p2"][0] >= items[i]["p1"][0] else items[i]["p1"]
-            h_left = items[i]["p1"] if items[i]["p2"][0] >= items[i]["p1"][0] else items[i]["p2"]
-            if h_right[0] - h_left[0] < 35:
+            x_min = min(items[i]["p1"][0], items[i]["p2"][0])
+            x_max = max(items[i]["p1"][0], items[i]["p2"][0])
+            y_h = (items[i]["p1"][1] + items[i]["p2"][1]) * 0.5
+            if x_max - x_min < 35:
                 continue
+            h_top_y = y_h + self.sh * 0.50
             for j in range(len(items)):
                 if i == j:
                     continue
                 itj = items[j]
                 p1j = itj["p1"]
                 p2j = itj["p2"]
-                # Check if stroke j starts near the horizontal's right end and goes down-left (横钩 / 横撇 / 宀 / 冖)
-                if math.hypot(p1j[0] - h_right[0], p1j[1] - h_right[1]) < 0.70 * self.sv:
-                    # Direction of stroke j from p1j
-                    dxj = (itj["p3"][0] if itj["p3"] is not None else p2j[0]) - p1j[0]
-                    dyj = (itj["p3"][1] if itj["p3"] is not None else p2j[1]) - p1j[1]
-                    if dxj < -10 and dyj < -10:
-                        itj["clip_top_y"] = h_right[1] + self.sh * 0.50
+                # Check if stroke j starts on or near this horizontal bar (either at right corner OR anywhere along interior!)
+                if (x_min - 0.55 * self.sv) <= p1j[0] <= (x_max + 0.55 * self.sv) and abs(p1j[1] - y_h) < 0.72 * self.sv:
+                    end_ref = itj["p3"] if itj["p3"] is not None else p2j
+                    dxj = end_ref[0] - p1j[0]
+                    dyj = end_ref[1] - p1j[1]
+                    # Any downward-diagonal stroke (撇 going down-left, 捺 going down-right, 横钩 going down-left)
+                    if abs(dxj) > 10 and dyj < -10:
+                        prev_clip = itj.get("clip_top_y", 1e9)
+                        itj["clip_top_y"] = min(prev_clip, h_top_y)
                         itj["no_ext_start"] = True
-                        # Pull start slightly inside horizontal bar for seamless mitered flush corner!
-                        itj["p1"] = (h_right[0] - self.sh * 0.10, h_right[1] - self.sh * 0.14)
-                        if itj["t"] == 1 and abs(p2j[0] - p1j[0]) > 5:
-                            pass
-                        # Ensure horizontal extends flush to the corner without sticking past
-                        if items[i]["p2"][0] >= items[i]["p1"][0]:
-                            items[i]["p2"] = (h_right[0], h_right[1])
+                        # If it's specifically at the right corner (横钩 in 管/案/探/字/写), tuck start neatly inside corner
+                        if abs(p1j[0] - x_max) < 0.65 * self.sv and dxj < -10:
+                            itj["p1"] = (x_max - self.sh * 0.14, y_h - self.sh * 0.14)
+                            items[i]["no_ext_end"] = True
+                            items[i]["no_bevel"] = True
                         else:
-                            items[i]["p1"] = (h_right[0], h_right[1])
-                        items[i]["no_ext_end"] = True
+                            # Interior spring point (e.g. 木/本/体 撇 & 捺): pull start slightly below bar center so it emerges cleanly!
+                            itj["p1"] = (p1j[0], min(p1j[1], y_h - self.sh * 0.08))
 
         segs = [(it["p1"], it["p2"]) for it in items if it["t"] == 1] + \
                [(it["p1"], it["p3"]) for it in items if it["t"] in (2, 12)]
@@ -427,12 +453,14 @@ class QuastarsProductionRenderer:
         return p_start, cubic_pts(p_start, c1, c2, p_tip, steps=10)
 
     def _hook_up_tech(self, p_prev, p_end):
+        """Tangent-aware precision upward hook with smooth non-self-intersecting inner curve (fixes 心/思/飞/气/藏/吃/赢)."""
         W = self.sv
-        p_start = (p_end[0] - 0.62 * W, p_end[1])
-        c1 = (p_end[0] + 0.04 * W, p_end[1])
-        c2 = (p_end[0] + 0.06 * W, p_end[1] + 0.44 * W)
-        p_tip = (p_end[0] + 0.08 * W, p_end[1] + 1.18 * W)
-        return p_start, cubic_pts(p_start, c1, c2, p_tip, steps=10)
+        ux, uy = unit_vec(p_prev, p_end)
+        p_start = (p_end[0] - ux * 0.82 * W, p_end[1] - uy * 0.82 * W)
+        c1 = (p_end[0] - ux * 0.14 * W, p_end[1] - uy * 0.14 * W)
+        c2 = (p_end[0] + 0.08 * W, p_end[1] + 0.56 * W)
+        p_tip = (p_end[0] + 0.10 * W, p_end[1] + 1.24 * W)
+        return p_start, cubic_pts(p_start, c1, c2, p_tip, steps=12)
 
     def render_all(self, strokes):
         items = self.preprocess(strokes)
@@ -444,11 +472,11 @@ class QuastarsProductionRenderer:
             t, a2, a3 = it["t"], it["a2"], it["a3"]
             p1, p2, p3, p4 = it["p1"], it["p2"], it["p3"], it["p4"]
 
-            ext_s = 0.0 if it.get("no_ext_start") else (self.sh * 0.48 if a2 in (2, 3) else 0.0)
-            ext_e = 0.0 if it.get("no_ext_end") else (self.sh * 0.48 if a3 in (2, 3) else 0.0)
+            ext_s = it.get("corner_ext_p1", 0.0 if it.get("no_ext_start") else (self.sh * 0.48 if a2 in (2, 3) else 0.0))
+            ext_e = it.get("corner_ext_p2", 0.0 if it.get("no_ext_end") else (self.sh * 0.48 if a3 in (2, 3) else 0.0))
             clip_y = it.get("clip_top_y", None)
-            fl_s = flare_val if (a2 == 0 and clip_y is None) else 0.0
-            fl_e = flare_val if a3 == 0 else 0.0
+            fl_s = flare_val if (a2 == 0 and clip_y is None and not it.get("no_bevel")) else 0.0
+            fl_e = flare_val if (a3 == 0 and not it.get("no_bevel")) else 0.0
 
             end_p = p3 if p3 is not None else p2
             slen = math.hypot(end_p[0] - p1[0], end_p[1] - p1[1])
@@ -457,14 +485,19 @@ class QuastarsProductionRenderer:
             is_na = (a3 == 8 and not is_dot)
 
             if is_dot:
-                prof = lambda u: 0.84 + 0.18 * smoothstep(0.0, 1.0, u)
+                # Clear organic-tech stroke modulation: slender entry -> full grounded base
+                d0 = 0.54 if is_ed else 0.64
+                prof = lambda u, _d0=d0: _d0 + (1.06 - _d0) * smoothstep(0.0, 0.92, u)
                 c_end = 10.0
             elif is_pie:
-                tip = 0.72 if is_ed else 0.78
-                prof = lambda u, _t=tip: 1.0 - (1.0 - _t) * smoothstep(0.66, 1.0, u)
+                # Unmistakable graceful taper (solid top -> crisp slender tip)
+                tip = 0.50 if is_ed else 0.60
+                prof = lambda u, _t=tip: 0.98 - (0.98 - _t) * smoothstep(0.42, 1.0, u)
                 c_end = 14.0
             elif is_na:
-                prof = lambda u: (0.86 + 0.18 * smoothstep(0.0, 0.82, u)) - 0.08 * smoothstep(0.82, 1.0, u)
+                # Clear slender entry -> confident full belly at 78% -> crisp angled foot!
+                n0 = 0.54 if is_ed else 0.66
+                prof = lambda u, _n0=n0: (_n0 + (1.14 - _n0) * smoothstep(0.0, 0.78, u)) - 0.14 * smoothstep(0.78, 1.0, u)
                 c_end = -14.0
             else:
                 prof = lambda u: 1.0
@@ -473,7 +506,7 @@ class QuastarsProductionRenderer:
             if t == 1:
                 dx, dy = p2[0] - p1[0], p2[1] - p1[1]
                 is_horiz = abs(dx) > abs(dy) * 2.2
-                h_cut = -6.0 if (is_horiz and a3 == 0) else c_end
+                h_cut = 0.0 if it.get("no_bevel") else (-6.0 if (is_horiz and a3 == 0) else c_end)
                 if a3 == 4 and it["a3_opt_2"] == 0:
                     p_st, h_pts = self._hook_left_tech(p1, p2)
                     self.stroke_polyline([p1] + h_pts, lambda u: 1.0 - 0.26 * smoothstep(0.78, 1.0, u),
@@ -497,7 +530,8 @@ class QuastarsProductionRenderer:
                                          cut_end_deg=c_end, flare_start=fl_s if not is_dot else 0.0, clip_top_y=clip_y)
             elif t in (3, 4):
                 seg1, seg2 = math.hypot(p2[0]-p1[0], p2[1]-p1[1]), math.hypot(p3[0]-p2[0], p3[1]-p2[1])
-                rad = min(W * (0.95 if t == 4 else 0.55), seg1 * 0.38, seg2 * 0.38)
+                # Generous smooth bend radius prevents inner-contour self-intersection white pinches (fixes 吃/乙)!
+                rad = min(W * (1.28 if t == 4 else 0.78), seg1 * 0.44, seg2 * 0.44)
                 u1x, u1y = unit_vec(p2, p1)
                 u2x, u2y = unit_vec(p2, p3)
                 pt1, pt2 = (p2[0] + u1x * rad, p2[1] + u1y * rad), (p2[0] + u2x * rad, p2[1] + u2y * rad)
@@ -512,15 +546,15 @@ class QuastarsProductionRenderer:
                 if a3 == 4:
                     p_st, h_pts = self._hook_left_tech(p3, p4)
                     self.stroke_polyline(cubic_pts(p1, p2, p3, p_st, 14) + h_pts[1:], lambda u: 1.0 - 0.26 * smoothstep(0.78, 1.0, u),
-                                         extend_start=ext_s, cut_end_deg=14.0)
+                                         extend_start=ext_s, cut_end_deg=14.0, clip_top_y=clip_y)
                 elif a3 == 5 and it["a3_opt"] == 0:
                     p_st, h_pts = self._hook_up_tech(p3, p4)
                     self.stroke_polyline(cubic_pts(p1, p2, p3, p_st, 14) + h_pts[1:], lambda u: 1.0 - 0.30 * smoothstep(0.82, 1.0, u),
-                                         extend_start=ext_s, cut_end_deg=12.0)
+                                         extend_start=ext_s, cut_end_deg=12.0, clip_top_y=clip_y)
                 else:
-                    self.stroke_polyline(cubic_pts(p1, p2, p3, p4, 16), prof, extend_start=ext_s, extend_end=ext_e, cut_end_deg=c_end)
+                    self.stroke_polyline(cubic_pts(p1, p2, p3, p4, 16), prof, extend_start=ext_s, extend_end=ext_e, cut_end_deg=c_end, clip_top_y=clip_y)
             elif t == 7:
-                self.stroke_polyline([p1] + quad_pts(p2, p3, p4, 12), prof, extend_start=ext_s, cut_end_deg=c_end)
+                self.stroke_polyline([p1] + quad_pts(p2, p3, p4, 12), prof, extend_start=ext_s, cut_end_deg=c_end, clip_top_y=clip_y)
 
     def emit(self, pen):
         for pts in self.contours:
@@ -715,9 +749,9 @@ def compile_merged_family(family_name, style_key, weight_name, weight_class, sv_
     fb.setupNameTable({
         "familyName": family_name,
         "styleName": weight_name,
-        "uniqueFontIdentifier": f"{ps_name}-4.2",
+        "uniqueFontIdentifier": f"{ps_name}-1.1",
         "fullName": f"{family_name} {weight_name}",
-        "version": "Version 4.200",
+        "version": "Version 1.100",
         "psName": ps_name,
     })
     fb.setupOS2(
@@ -903,13 +937,13 @@ def main():
         suffix = ""
     print(f"Target charset ({args.mode}): {len(chars)} Chinese characters", flush=True)
 
-    # 1. Aechol Sans (TechSans: SH/SV = 0.86 per 6.3-Astra's +3.5% horizontal boost for 14px!)
-    sans_reg, _ = compile_merged_family("Aechol Sans", "tech_sans", "Regular", 400, sv_base=60.5, sh_ratio=0.860, target_d=0.194, chars=chars, db=db, suffix=suffix)
-    sans_med, _ = compile_merged_family("Aechol Sans", "tech_sans", "Medium",  500, sv_base=72.5, sh_ratio=0.855, target_d=0.228, chars=chars, db=db, suffix=suffix)
+    # 1. Aechol Sans v1.1 (Clear 0.78 SH/SV stroke contrast + unmistakable Regular 400 vs Medium 500 weight step!)
+    sans_reg, _ = compile_merged_family("Aechol Sans", "tech_sans", "Regular", 400, sv_base=57.0, sh_ratio=0.785, target_d=0.178, chars=chars, db=db, suffix=suffix)
+    sans_med, _ = compile_merged_family("Aechol Sans", "tech_sans", "Medium",  500, sv_base=75.0, sh_ratio=0.775, target_d=0.228, chars=chars, db=db, suffix=suffix)
 
-    # 2. Aechol Display (TechEditorial: SV=65/76, SH/SV = 0.725, +10% sharp flare)
-    disp_reg, _ = compile_merged_family("Aechol Display", "tech_editorial", "Regular", 400, sv_base=65.0, sh_ratio=0.725, target_d=0.192, chars=chars, db=db, suffix=suffix)
-    disp_med, _ = compile_merged_family("Aechol Display", "tech_editorial", "Medium",  500, sv_base=76.5, sh_ratio=0.720, target_d=0.224, chars=chars, db=db, suffix=suffix)
+    # 2. Aechol Display v1.1 (Refined 0.66 SH/SV editorial stroke contrast + strong Regular vs Medium hierarchy!)
+    disp_reg, _ = compile_merged_family("Aechol Display", "tech_editorial", "Regular", 400, sv_base=61.0, sh_ratio=0.665, target_d=0.176, chars=chars, db=db, suffix=suffix)
+    disp_med, _ = compile_merged_family("Aechol Display", "tech_editorial", "Medium",  500, sv_base=79.5, sh_ratio=0.655, target_d=0.224, chars=chars, db=db, suffix=suffix)
 
     if args.mode == "qa100":
         render_qa100_sheet(sans_reg, sans_med, disp_reg, disp_med)
