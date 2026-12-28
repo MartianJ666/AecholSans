@@ -1,5 +1,8 @@
 # Aechol Sans 
 
+<img width="2560" height="1440" alt="aechol_poster_d_fluted_glass_sans_newlogo_white" src="https://github.com/user-attachments/assets/c656c043-eeb9-43de-b779-042162dbef6e" />
+
+
 **Aechol Sans（洄声黑体）** 与 **Aechol Display（洄声展示体）** 是由 [焜星 Quastars](https://quastars.com) 打造的开源中英文字体家族，基于 Python 矢量引擎与 Skia PathOps 布尔合并构建，以 **SIL Open Font License 1.1** 协议开源，**个人与商业均可免费使用**。
 
 A modern, tech-precision yet book-calm bilingual (CJK + Latin) open-source typeface family designed by **Quastars Studio**, released under the **SIL Open Font License 1.1** (free for personal & commercial use).
